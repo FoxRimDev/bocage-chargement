@@ -36,7 +36,8 @@
   #scene { position: fixed; top: 0; left: 0; right: 0; bottom: 0; animation: approche 40s ease-out forwards; }
   @keyframes approche { from { transform: scale(1.06); } to { transform: scale(1.0); } }
   #fond, #trace { position: absolute; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; }
-  #fond { background: url('fond.jpg') center / cover no-repeat; }
+  #fond { display: block; object-fit: cover; }
+  #diag { position: fixed; left: 5vw; top: 30vh; font: 1.6vh monospace; color: #9f9; background: rgba(0,0,0,.6); padding: .5vh 1vh; max-width: 60vw; white-space: pre-wrap; }
   #vacille { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; background: rgba(0,0,0,.10); animation: vacille 4.2s infinite; }
   @keyframes vacille { 0%,100% { opacity: .0 } 33% { opacity: .55 } 41% { opacity: .2 } 63% { opacity: .7 } 78% { opacity: .1 } }
   #ombre { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none;
@@ -67,7 +68,7 @@
 </head>
 <body>
 <div id="scene">
-  <div id="fond"></div>
+  <img id="fond" src="fond.jpg" alt="">
   <svg id="trace" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
     <defs>
       <!-- crayon gras : bords rongés + texture cireuse (le papier accroche le crayon) -->
@@ -93,6 +94,7 @@
 <div id="logo"><h1>BOCAGE</h1><p>Normandie &nbsp;·&nbsp; Juillet 1944</p></div>
 <div id="credits">Carte rp_coutances par DayUx<br>Road Map Sheet 22, juillet 1944 (NARA)<br><span id="morceau"></span></div>
 <audio id="musique" preload="auto"></audio>
+<div id="diag">diagnostic…</div>
 <div id="bas">
   <div id="lignes">
     <div><div id="etat">Connexion</div><div id="fichier">&nbsp;</div></div>
@@ -102,6 +104,23 @@
 </div>
 
 <script>
+  // ---------------------------------------------------------------- DIAGNOSTIC TEMPORAIRE (fond noir dans GMod)
+  (function () {
+    const d = document.getElementById('diag'), im = document.getElementById('fond');
+    const lignes = [];
+    function ecrire() {
+      const r = im.getBoundingClientRect(), s = document.getElementById('scene').getBoundingClientRect();
+      d.textContent = navigator.userAgent + '\nfenetre ' + innerWidth + 'x' + innerHeight + '  scene ' + Math.round(s.width) + 'x' + Math.round(s.height) +
+        '  fond ' + Math.round(r.width) + 'x' + Math.round(r.height) + '  image ' + im.naturalWidth + 'x' + im.naturalHeight + ' complete=' + im.complete +
+        '\n' + lignes.join('\n');
+    }
+    im.addEventListener('load', () => { lignes.push('fond.jpg : CHARGE'); ecrire(); });
+    im.addEventListener('error', () => { lignes.push('fond.jpg : ERREUR de chargement'); ecrire(); });
+    const t = new Image(); t.onload = () => { lignes.push('test jpg direct : ok'); ecrire(); }; t.onerror = () => { lignes.push('test jpg direct : ERREUR'); ecrire(); };
+    t.src = 'fond.jpg?test=' + Date.now();
+    window.addEventListener('error', e => { lignes.push('JS : ' + e.message + ' l.' + e.lineno); ecrire(); });
+    setInterval(ecrire, 1000); ecrire();
+  })();
   const Q = new URLSearchParams(location.search);
   document.body.className = 's' + (['1', '2', '3'].includes(Q.get('style')) ? Q.get('style') : '2');
 
