@@ -1,0 +1,222 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>BOCAGE</title>
+<!--
+  Écran de chargement BOCAGE (sv_loadingurl). Fond : table d'état-major rendue en 3D (chargement_scene.py).
+  Tracé de l'offensive au crayon gras : points aimantés sur les routes de la carte (route_carte.py) puis projetés
+  à l'écran (trace.js). Interface minimaliste, sans cadres. Style : index.html?style=1|2|3 (1 par défaut).
+  API de GMod : GameDetails, SetFilesTotal, SetFilesNeeded, DownloadingFile, SetStatusChanged.
+  Hors du jeu : démonstration automatique (?fin=1 : état final, pour les captures).
+-->
+<script src="trace.js"></script>
+<style>
+  @font-face { font-family: 'Stardos'; src: url('polices/StardosStencil-Bold.ttf'); }
+  @font-face { font-family: 'Courier P'; src: url('polices/CourierPrime-Regular.ttf'); }
+  @font-face { font-family: 'Courier P'; src: url('polices/CourierPrime-Bold.ttf'); font-weight: 700; }
+  @font-face { font-family: 'Elite'; src: url('polices/SpecialElite-Regular.ttf'); }
+  @font-face { font-family: 'Shoulders'; src: url('polices/BigShouldersStencil.ttf'); font-weight: 100 900; }
+  @font-face { font-family: 'Barlow C'; src: url('polices/BarlowCondensed-Medium.ttf'); }
+  @font-face { font-family: 'Jost'; src: url('polices/Jost.ttf'); font-weight: 100 900; }
+  @font-face { font-family: 'Spartan'; src: url('polices/LeagueSpartan.ttf'); font-weight: 100 900; }
+
+  /* --- 3 styles (géométriques façon Futura : LA police des affiches et des magazines des années 40) ----- */
+  /* 1 : AFFICHE — Jost demi-gras, capitales serrées, blanc chaud */
+  body.s1 { --titre: 'Jost', sans-serif; --t-poids: 600; --t-taille: 11vh; --t-esp: .02em; --texte: 'Jost', sans-serif;
+            --encre: #ece3cf; --doux: rgba(236,227,207,.6); --barre: #ece3cf; --s-esp: .14em; }
+  /* 2 : SPARTAN — très gras et compact, comme les gros titres de presse ; barre ocre de la lampe */
+  body.s2 { --titre: 'Spartan', sans-serif; --t-poids: 800; --t-taille: 11.5vh; --t-esp: -.01em; --texte: 'Jost', sans-serif;
+            --encre: #efe6d2; --doux: rgba(239,230,210,.6); --barre: #d39a45; --s-esp: .12em; }
+  /* 3 : FIN — Jost léger, grand et aéré en hauteur mais pas en largeur, plus élégant */
+  body.s3 { --titre: 'Jost', sans-serif; --t-poids: 300; --t-taille: 13vh; --t-esp: .01em; --texte: 'Jost', sans-serif;
+            --encre: #f0e8d6; --doux: rgba(240,232,214,.58); --barre: #f0e8d6; --s-esp: .16em; }
+
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #060504; }
+  #scene { position: fixed; inset: 0; animation: approche 40s ease-out forwards; }
+  @keyframes approche { from { transform: scale(1.06); } to { transform: scale(1.0); } }
+  #fond, #trace { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #fond { background: url('fond.jpg') center / cover no-repeat; }
+  #vacille { position: fixed; inset: 0; pointer-events: none; background: rgba(0,0,0,.10); animation: vacille 4.2s infinite; }
+  @keyframes vacille { 0%,100% { opacity: .0 } 33% { opacity: .55 } 41% { opacity: .2 } 63% { opacity: .7 } 78% { opacity: .1 } }
+  #ombre { position: fixed; inset: 0; pointer-events: none;
+           background: linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,0) 24%),
+                       linear-gradient(to bottom, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 22%),
+                       radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 100%); }
+  #grain { position: fixed; inset: -50%; pointer-events: none; opacity: .07; animation: grain .6s steps(4) infinite;
+           background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>"); }
+  @keyframes grain { 0% { transform: translate(0,0) } 25% { transform: translate(-3%,2%) } 50% { transform: translate(2%,-3%) } 75% { transform: translate(-2%,-1%) } }
+
+  #logo { position: fixed; left: 5vw; top: 5.5vh; color: var(--encre); }
+  #logo h1 { margin: 0; font-family: var(--titre); font-size: var(--t-taille); font-weight: var(--t-poids);
+             letter-spacing: var(--t-esp); line-height: .9; text-shadow: 0 .3vh 1.6vh rgba(0,0,0,.75); }
+  #logo p { margin: 1.4vh 0 0 .5vh; font: 400 1.9vh var(--texte); letter-spacing: var(--s-esp); color: var(--doux); text-transform: uppercase; }
+
+  /* le coin bas-droit est laissé LIBRE : GMod y affiche sa propre petite fenêtre de chargement (impossible à retirer) */
+  #bas { position: fixed; left: 5vw; right: 27vw; bottom: 5vh; color: var(--encre); font-family: var(--texte); }
+  #lignes { display: flex; justify-content: space-between; align-items: flex-end; gap: 4vw; margin-bottom: 1.3vh; }
+  #etat { font-size: 2.1vh; letter-spacing: .06em; font-weight: 500; }
+  #fichier { font-size: 1.5vh; color: var(--doux); margin-top: .4vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
+  #conseil { font-size: 2vh; font-weight: 400; color: var(--doux); text-align: right; max-width: 44vw; transition: opacity .8s; }
+  #barre { height: .3vh; background: rgba(255,255,255,.10); position: relative; }
+  #barre i { display: block; height: 100%; width: 0; background: var(--barre); opacity: .85; transition: width .35s ease-out; }
+  #pourcent { position: absolute; right: 0; top: .9vh; font-size: 1.5vh; color: var(--doux); font-variant-numeric: tabular-nums; }
+  #credits { position: fixed; right: 5vw; top: 6vh; text-align: right; font: 1.35vh var(--texte); color: rgba(255,255,255,.3); line-height: 1.6; }
+  #morceau { transition: opacity 1.5s; }
+</style>
+</head>
+<body>
+<div id="scene">
+  <div id="fond"></div>
+  <svg id="trace" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <!-- crayon gras : bords rongés + texture cireuse (le papier accroche le crayon) -->
+      <filter id="crayon" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="3" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/>
+        <feTurbulence type="fractalNoise" baseFrequency="3.2" numOctaves="1" seed="9" result="g"/>
+        <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.45" result="trous"/>
+        <feComposite in="d" in2="trous" operator="in"/>
+      </filter>
+    </defs>
+    <g filter="url(#crayon)" style="mix-blend-mode: multiply" opacity=".88">
+      <path id="trait1" fill="none" stroke="#7d1812" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path id="trait2" fill="none" stroke="#8f1f17" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+      <path id="fleche" fill="none" stroke="#7d1812" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+    </g>
+  </svg>
+</div>
+<div id="vacille"></div>
+<div id="ombre"></div>
+<div id="grain"></div>
+
+<div id="logo"><h1>BOCAGE</h1><p>Normandie &nbsp;·&nbsp; Juillet 1944</p></div>
+<div id="credits">Carte rp_coutances par DayUx<br>Road Map Sheet 22, juillet 1944 (NARA)<br><span id="morceau"></span></div>
+<audio id="musique" preload="auto"></audio>
+<div id="bas">
+  <div id="lignes">
+    <div><div id="etat">Connexion</div><div id="fichier">&nbsp;</div></div>
+    <div id="conseil"></div>
+  </div>
+  <div id="barre"><i id="rempli"></i><span id="pourcent"></span></div>
+</div>
+
+<script>
+  const Q = new URLSearchParams(location.search);
+  document.body.className = 's' + (['1', '2', '3'].includes(Q.get('style')) ? Q.get('style') : '2');
+
+  // ---------------------------------------------------------------- tracé « à la main » : tremblé + double passage
+  let rnd = 7; const alea = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647 - 0.5;
+  function chemin(pts, amp, dec) {
+    let d = '';
+    pts.forEach((p, i) => {
+      const t = i / pts.length;
+      const x = p[0] + alea() * amp + Math.sin(t * 40 + dec) * amp * .6, y = p[1] + alea() * amp + Math.cos(t * 33 + dec) * amp * .6;
+      d += (i ? ' L' : 'M') + x.toFixed(2) + ',' + y.toFixed(2);
+    });
+    return d;
+  }
+  const P = window.TRACE || [];
+  const t1 = document.getElementById('trait1'), t2 = document.getElementById('trait2'), fl = document.getElementById('fleche');
+  t1.setAttribute('d', chemin(P, .35, 0)); t2.setAttribute('d', chemin(P, .55, 2));
+  // flèche : deux coups de crayon au bout du tracé
+  if (P.length > 6) {
+    const a = P[P.length - 1], b = P[P.length - 7];
+    const ang = Math.atan2(a[1] - b[1], a[0] - b[0]), L = 9;
+    const g = [a[0] - L * Math.cos(ang - .5), a[1] - L * Math.sin(ang - .5)], h = [a[0] - L * Math.cos(ang + .5), a[1] - L * Math.sin(ang + .5)];
+    fl.setAttribute('d', `M${g} L${a} L${h}`);
+  }
+  const L1 = t1.getTotalLength ? t1.getTotalLength() : 1, L2 = t2.getTotalLength ? t2.getTotalLength() : 1;
+  [[t1, L1], [t2, L2]].forEach(([t, l]) => { t.style.strokeDasharray = l; t.style.strokeDashoffset = l; });
+
+  let affiche = 0, cible = 0;
+  const rempli = document.getElementById('rempli'), pourcent = document.getElementById('pourcent');
+  function animer() {
+    affiche += (cible - affiche) * 0.05;
+    t1.style.strokeDashoffset = L1 * (1 - affiche);
+    t2.style.strokeDashoffset = L2 * (1 - Math.max(0, affiche - .02) / .98);
+    fl.style.opacity = affiche > .985 ? 1 : 0;
+    rempli.style.width = (affiche * 100).toFixed(1) + '%';
+    pourcent.textContent = Math.round(affiche * 100) + '%';
+    requestAnimationFrame(animer);
+  }
+  requestAnimationFrame(animer);
+
+  // ---------------------------------------------------------------- conseils
+  const CONSEILS = [
+    "Appuie sur TAB pour sortir ton porte-cartes.",
+    "Chaque haie est une forteresse. Avance de couvert en couvert.",
+    "Coutances a été libérée le 28 juillet 1944, pendant l'opération Cobra.",
+    "Utilise le quadrillage de ta carte pour annoncer les positions à la radio.",
+    "Ton livret garde la trace de ton grade et de chaque promotion.",
+    "Reste avec ton escouade. Seul, le bocage t'avalera.",
+  ];
+  let nc = Math.floor(Math.random() * CONSEILS.length);
+  const conseil = document.getElementById('conseil');
+  function suivant() { conseil.style.opacity = 0; setTimeout(() => { conseil.textContent = CONSEILS[nc++ % CONSEILS.length]; conseil.style.opacity = 1; }, 800); }
+  suivant(); setInterval(suivant, 9000);
+
+  // messages techniques de GMod (en anglais) -> français
+  const TRAD = [
+    [/retrieving server info/i, 'Récupération des infos du serveur'], [/mounting addons?/i, 'Montage des addons'],
+    [/workshop|downloading/i, 'Téléchargement du contenu'], [/loading/i, 'Chargement de la carte'],
+    [/starting lua/i, 'Démarrage des scripts'], [/client info/i, 'Envoi des infos joueur'],
+    [/connecting|connection/i, 'Connexion'], [/precach/i, 'Préchargement'], [/lua/i, 'Chargement des scripts'],
+  ];
+  function traduire(s) { s = String(s).replace(/\.+$/, ''); for (const [r, f] of TRAD) if (r.test(s)) return f; return s; }
+  // ---------------------------------------------------------------- API de chargement de GMod
+  let total = 0, restants = 0, enJeu = false;
+  const etat = document.getElementById('etat'), fichier = document.getElementById('fichier');
+  function maj() { if (total > 0) cible = Math.max(cible, Math.min(0.9, 0.9 * (1 - restants / total))); }
+  // ---------------------------------------------------------------- musique : Chopin joué par Musopen (domaine public, CC0)
+  const MORCEAUX = [
+    ['musiques/1_chopin_prelude4.mp3', 'Prélude op. 28 n° 4'],
+    ['musiques/2_chopin_prelude20.mp3', 'Prélude op. 28 n° 20'],
+    ['musiques/4_chopin_nocturne_op48n1.mp3', 'Nocturne op. 48 n° 1'],
+    ['musiques/5_chopin_prelude6.mp3', 'Prélude op. 28 n° 6'],
+  ];
+  const musique = document.getElementById('musique'), morceau = document.getElementById('morceau');
+  let volMax = Q.get('vol') ? +Q.get('vol') : 0.5, nm = Math.floor(Math.random() * MORCEAUX.length), fondu = null;
+  function jouer() {
+    const [f, titre] = MORCEAUX[nm++ % MORCEAUX.length];
+    musique.src = f; musique.volume = 0; morceau.textContent = '♪ Chopin — ' + titre;
+    musique.play().catch(() => {});
+    clearInterval(fondu);   // fondu d'entrée sur 4 s
+    fondu = setInterval(() => { musique.volume = Math.min(volMax, musique.volume + volMax / 80); if (musique.volume >= volMax) clearInterval(fondu); }, 50);
+  }
+  musique.addEventListener('ended', jouer);
+  if (!Q.get('fin')) jouer();
+  // le navigateur peut bloquer le son tant qu'on n'a pas cliqué (hors du jeu seulement)
+  document.addEventListener('click', () => { if (musique.paused) musique.play(); });
+
+  // GameDetails(nom, url, carte, joueursMax, steamid, mode, volume, langue) : on suit le volume du jeu
+  window.GameDetails = function (nom, url, carte, max, sid, mode, volume) {
+    enJeu = true;
+    if (volume !== undefined && !isNaN(+volume)) { volMax = Math.min(1, +volume) * 0.6; if (!fondu || musique.volume > volMax) musique.volume = Math.min(musique.volume, volMax); }
+  };
+  window.SetFilesTotal = function (n) { enJeu = true; total = n; restants = n; maj(); };
+  window.SetFilesNeeded = function (n) { enJeu = true; restants = n; maj(); };
+  window.DownloadingFile = function (f) { enJeu = true; fichier.textContent = String(f).split('/').pop(); };
+  window.SetStatusChanged = function (s) {
+    enJeu = true; etat.textContent = traduire(s);
+    if (/workshop|mount/i.test(s)) cible = Math.max(cible, 0.25);
+    if (/lua|starting/i.test(s)) cible = Math.max(cible, 0.93);
+    if (/client info/i.test(s)) cible = 1;
+  };
+
+  // ---------------------------------------------------------------- démonstration (hors du jeu)
+  if (Q.get('fin')) { affiche = cible = 1; etat.textContent = traduire('Sending client info'); fichier.textContent = 'kartentasche.mdl'; }
+  else setTimeout(() => {
+    if (enJeu) return;
+    const etats = ['Retrieving server info', 'Mounting addons', 'Downloading workshop content', 'Loading rp_coutances', 'Starting Lua', 'Sending client info'];
+    let k = 0; window.SetFilesTotal(240);
+    const t = setInterval(() => {
+      restants = Math.max(0, restants - 6); window.SetFilesNeeded(restants);
+      window.DownloadingFile('models/foxrimdev/bocage/m1938_' + restants + '.mdl');
+      if (restants % 48 < 6) window.SetStatusChanged(etats[Math.min(k++, etats.length - 1)]);
+      if (restants === 0) { window.SetStatusChanged('Starting Lua'); setTimeout(() => window.SetStatusChanged('Sending client info'), 1500); clearInterval(t); }
+    }, 300);
+  }, 1200);
+</script>
+</body>
+</html>
