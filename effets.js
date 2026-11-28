@@ -114,7 +114,7 @@
     // caméra : lent mouvement de travelling (ellipse de ~45 s), amplitude faible : on le sent plus qu'on ne le voit
     const k = t / 1000;
     gl.uniform2f(uni.cam, 0.016 * Math.sin(k * 0.14) + 0.006 * Math.sin(k * 0.37), 0.009 * Math.cos(k * 0.11));
-    gl.uniform2f(uni.sec, E.secX, E.secY);
+    gl.uniform2f(uni.sec, 0, 0);   // la secousse est faite en CSS sur tous les calques
     gl.uniform2f(uni.lampe, LAMPE[0] / 1280, LAMPE[1] / 720);
     gl.uniform1f(uni.flamme, E.flamme); gl.uniform1f(uni.choc, E.choc);
     gl.uniform1f(uni.focus, FOCUS); gl.uniform1f(uni.rapport, 16 / 9);
@@ -219,9 +219,10 @@
     const amp = secousse * 0.0022;
     E.secX = amp * Math.sin(k * 61) * Math.sin(k * 13); E.secY = amp * Math.cos(k * 53);
     // le tracé au crayon et la poussière tremblent avec l'image
-    const rr = repere(), sx = E.secX * 1280 * rr.s, sy = E.secY * 720 * rr.s;
-    trace.style.transform = `translate(${-sx}px, ${-sy}px)`;
-    if (!gl) img.style.transform = trace.style.transform;
+    // tous les calques de la scène bougent ensemble (image ou relief, tracé, poussière) ; #scene lui-même porte déjà
+    // l'animation de zoom CSS, qui écraserait un transform posé dessus
+    const rr = repere(), tr = `translate(${(-E.secX * 1280 * rr.s).toFixed(2)}px, ${(-E.secY * 720 * rr.s).toFixed(2)}px)`;
+    for (const el of scene.children) el.style.transform = tr;
     dessinerRelief(t);
     dessinerPoussiere(dt);
     requestAnimationFrame(boucle);
