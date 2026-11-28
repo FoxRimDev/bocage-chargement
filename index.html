@@ -175,8 +175,9 @@
     ['musiques/4_chopin_nocturne_op48n1.mp3', 'Nocturne op. 48 n° 1'],
     ['musiques/5_chopin_prelude6.mp3', 'Prélude op. 28 n° 6'],
   ];
+  const VOLUME = 0.6;   // volume de la musique (0 à 1) : 1 = beaucoup trop fort, l'ancien réglage ~0.3 = trop bas
   const musique = document.getElementById('musique'), morceau = document.getElementById('morceau');
-  let volMax = Q.get('vol') ? +Q.get('vol') : 1, nm = Math.floor(Math.random() * MORCEAUX.length), fondu = null;
+  let volMax = Q.get('vol') ? +Q.get('vol') : VOLUME, nm = Math.floor(Math.random() * MORCEAUX.length), fondu = null;
   function jouer() {
     const [f, titre] = MORCEAUX[nm++ % MORCEAUX.length];
     musique.src = f; musique.volume = 0; morceau.textContent = '♪ Chopin — ' + titre;
@@ -192,7 +193,7 @@
   // GameDetails(nom, url, carte, joueursMax, steamid, mode, volume, langue) : on se tait seulement si le son du jeu est coupé
   window.GameDetails = function (nom, url, carte, max, sid, mode, volume) {
     enJeu = true;
-    if (volume !== undefined && !isNaN(+volume)) { volMax = +volume > 0 ? 1 : 0; if (!fondu || musique.volume > volMax) musique.volume = Math.min(musique.volume, volMax); }
+    if (volume !== undefined && !isNaN(+volume)) { volMax = +volume > 0 ? VOLUME : 0; if (!fondu || musique.volume > volMax) musique.volume = Math.min(musique.volume, volMax); }
   };
   window.SetFilesTotal = function (n) { enJeu = true; total = n; restants = n; maj(); };
   window.SetFilesNeeded = function (n) { enJeu = true; restants = n; maj(); };
