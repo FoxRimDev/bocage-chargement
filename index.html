@@ -181,7 +181,7 @@
     ['radio/borodin_steppes.mp3', 'Borodine — Dans les steppes de l\u2019Asie centrale'],
     ['radio/casals_salut_damour_1915.mp3', 'Elgar — Salut d\u2019amour (Pablo Casals, 1915)'],
   ];
-  const VOLUME = 0.4;   // volume de la radio (0 à 1) : 1 et 0.6 jugés trop forts
+  const VOLUME = 0.18;  // volume de la radio (0 à 1) : GMod joue la page bien plus fort qu'un navigateur ; 0.4 = « BIEN TROP FORT » en jeu
   const musique = document.getElementById('musique'), morceau = document.getElementById('morceau');
   const accord = new Audio('radio/accord.mp3');
   let volMax = Q.get('vol') ? +Q.get('vol') : VOLUME, nm = Math.floor(Math.random() * MORCEAUX.length), fondu = null, premier = true;
