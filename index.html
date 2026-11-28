@@ -11,6 +11,8 @@
   Hors du jeu : démonstration automatique (?fin=1 : état final, pour les captures).
 -->
 <script src="trace.js"></script>
+<script src="lampe.js"></script>
+<script src="sons/impacts.js"></script>
 <style>
   @font-face { font-family: 'Stardos'; src: url('polices/StardosStencil-Bold.ttf'); }
   @font-face { font-family: 'Courier P'; src: url('polices/CourierPrime-Regular.ttf'); }
@@ -63,6 +65,8 @@
   #pourcent { position: absolute; right: 0; top: .9vh; font-size: 1.5vh; color: var(--doux); font-variant-numeric: tabular-nums; }
   #credits { position: fixed; right: 5vw; top: 6vh; text-align: right; font: 1.35vh var(--texte); color: rgba(255,255,255,.3); line-height: 1.6; }
   #morceau { transition: opacity 1.5s; }
+  /* avec le relief WebGL, la flamme est gérée par effets.js : plus de voile qui clignote sur tout l'écran */
+  body.relief #vacille { display: none; }
 </style>
 </head>
 <body>
@@ -71,18 +75,18 @@
   <svg id="trace" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
     <defs>
       <!-- crayon gras : bords rongés + texture cireuse (le papier accroche le crayon) -->
-      <filter id="crayon" x="-5%" y="-5%" width="110%" height="110%">
+      <filter id="crayon" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="3" result="n"/>
         <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/>
         <feTurbulence type="fractalNoise" baseFrequency="3.2" numOctaves="1" seed="9" result="g"/>
-        <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.45" result="trous"/>
+        <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.9 1.4" result="trous"/>
         <feComposite in="d" in2="trous" operator="in"/>
       </filter>
     </defs>
-    <g filter="url(#crayon)" style="mix-blend-mode: multiply" opacity=".88">
-      <path id="trait1" fill="none" stroke="#7d1812" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
-      <path id="trait2" fill="none" stroke="#8f1f17" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
-      <path id="fleche" fill="none" stroke="#7d1812" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+    <g filter="url(#crayon)" opacity=".9">
+      <path id="trait1" fill="none" stroke="#4a0e09" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path id="trait2" fill="none" stroke="#5a120c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+      <path id="fleche" fill="none" stroke="#3a0b07" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
     </g>
   </svg>
 </div>
@@ -129,9 +133,10 @@
   const L1 = t1.getTotalLength ? t1.getTotalLength() : 1, L2 = t2.getTotalLength ? t2.getTotalLength() : 1;
   [[t1, L1], [t2, L2]].forEach(([t, l]) => { t.style.strokeDasharray = l; t.style.strokeDashoffset = l; });
 
-  let affiche = 0, cible = 0;
+  let affiche = 0, cible = 0, plafond = 0.2;
   const rempli = document.getElementById('rempli'), pourcent = document.getElementById('pourcent');
   function animer() {
+    cible += Math.max(0, plafond - cible) * 0.0012;    // dérive lente vers l'étape suivante (jamais au-delà)
     affiche += (cible - affiche) * 0.05;
     t1.style.strokeDashoffset = L1 * (1 - affiche);
     t2.style.strokeDashoffset = L2 * (1 - Math.max(0, affiche - .02) / .98);
@@ -178,6 +183,7 @@
   const VOLUME = 0.6;   // volume de la musique (0 à 1) : 1 = beaucoup trop fort, l'ancien réglage ~0.3 = trop bas
   const musique = document.getElementById('musique'), morceau = document.getElementById('morceau');
   let volMax = Q.get('vol') ? +Q.get('vol') : VOLUME, nm = Math.floor(Math.random() * MORCEAUX.length), fondu = null;
+  window.BOCAGE_VOLUME_MUSIQUE = volMax;
   function jouer() {
     const [f, titre] = MORCEAUX[nm++ % MORCEAUX.length];
     musique.src = f; musique.volume = 0; morceau.textContent = '♪ Chopin — ' + titre;
@@ -193,16 +199,18 @@
   // GameDetails(nom, url, carte, joueursMax, steamid, mode, volume, langue) : on se tait seulement si le son du jeu est coupé
   window.GameDetails = function (nom, url, carte, max, sid, mode, volume) {
     enJeu = true;
-    if (volume !== undefined && !isNaN(+volume)) { volMax = +volume > 0 ? VOLUME : 0; if (!fondu || musique.volume > volMax) musique.volume = Math.min(musique.volume, volMax); }
+    if (volume !== undefined && !isNaN(+volume)) { volMax = +volume > 0 ? VOLUME : 0; window.BOCAGE_VOLUME_MUSIQUE = volMax; if (!fondu || musique.volume > volMax) musique.volume = Math.min(musique.volume, volMax); }
   };
   window.SetFilesTotal = function (n) { enJeu = true; total = n; restants = n; maj(); };
   window.SetFilesNeeded = function (n) { enJeu = true; restants = n; maj(); };
   window.DownloadingFile = function (f) { enJeu = true; fichier.textContent = String(f).split('/').pop(); };
   window.SetStatusChanged = function (s) {
     enJeu = true; etat.textContent = traduire(s);
-    if (/workshop|mount/i.test(s)) cible = Math.max(cible, 0.25);
-    if (/lua|starting/i.test(s)) cible = Math.max(cible, 0.93);
-    if (/client info/i.test(s)) cible = 1;
+    if (/retriev|connect/i.test(s)) plafond = Math.max(plafond, 0.2);
+    if (/workshop|mount|download/i.test(s)) { cible = Math.max(cible, 0.25); plafond = Math.max(plafond, 0.6); }
+    if (/loading|precach/i.test(s)) { cible = Math.max(cible, 0.6); plafond = Math.max(plafond, 0.9); }
+    if (/lua|starting/i.test(s)) { cible = Math.max(cible, 0.93); plafond = Math.max(plafond, 0.985); }
+    if (/client info/i.test(s)) cible = plafond = 1;
   };
 
   // ---------------------------------------------------------------- démonstration (hors du jeu)
@@ -219,5 +227,6 @@
     }, 300);
   }, 1200);
 </script>
+<script src="effets.js"></script>
 </body>
 </html>
