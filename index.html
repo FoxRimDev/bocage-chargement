@@ -12,7 +12,7 @@
 -->
 <script src="trace.js"></script>
 <script src="lampe.js"></script>
-<script src="sons/impacts.js"></script>
+<script src="sons2/impacts.js?v=5"></script>
 <style>
   @font-face { font-family: 'Stardos'; src: url('polices/StardosStencil-Bold.ttf'); }
   @font-face { font-family: 'Courier P'; src: url('polices/CourierPrime-Regular.ttf'); }
@@ -176,14 +176,14 @@
   // ---------------------------------------------------------------- radio : TSF de la cave (œuvres + enregistrements du domaine public)
   // la radio JOUE DÉJÀ quand on arrive : on « tombe » dessus au milieu d'un morceau, après un grésillement d'accord
   const MORCEAUX = [
-    ['radio/grieg_aase.mp3', 'Grieg — La mort d\u2019Åse'],
-    ['radio/brahms3_allegretto.mp3', 'Brahms — Symphonie n° 3, poco allegretto'],
-    ['radio/borodin_steppes.mp3', 'Borodine — Dans les steppes de l\u2019Asie centrale'],
-    ['radio/casals_salut_damour_1915.mp3', 'Elgar — Salut d\u2019amour (Pablo Casals, 1915)'],
+    ['radio2/grieg_aase.mp3', 'Grieg — La mort d\u2019Åse'],
+    ['radio2/brahms3_allegretto.mp3', 'Brahms — Symphonie n° 3, poco allegretto'],
+    ['radio2/borodin_steppes.mp3', 'Borodine — Dans les steppes de l\u2019Asie centrale'],
+    ['radio2/casals_salut_damour_1915.mp3', 'Elgar — Salut d\u2019amour (Pablo Casals, 1915)'],
   ];
-  const VOLUME = 0.18;  // volume de la radio (0 à 1) : GMod joue la page bien plus fort qu'un navigateur ; 0.4 = « BIEN TROP FORT » en jeu
+  const VOLUME = 0.45;  // le gros de la baisse (-13 dB) est DANS les fichiers radio2/ et sons2/ : GMod semblait ignorer le volume de la page
   const musique = document.getElementById('musique'), morceau = document.getElementById('morceau');
-  const accord = new Audio('radio/accord.mp3');
+  const accord = new Audio('radio2/accord.mp3');
   let volMax = Q.get('vol') ? +Q.get('vol') : VOLUME, nm = Math.floor(Math.random() * MORCEAUX.length), fondu = null, premier = true;
   window.BOCAGE_VOLUME_MUSIQUE = volMax;
   function monter(duree) {          // fondu d'entrée (ms)
@@ -247,6 +247,6 @@
     }, 300);
   }, 1200);
 </script>
-<script src="effets.js"></script>
+<script src="effets.js?v=5"></script>
 </body>
 </html>
