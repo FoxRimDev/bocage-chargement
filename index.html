@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -33,17 +33,17 @@
             --encre: #f0e8d6; --doux: rgba(240,232,214,.58); --barre: #f0e8d6; --s-esp: .16em; }
 
   html, body { margin: 0; height: 100%; overflow: hidden; background: #060504; }
-  #scene { position: fixed; inset: 0; animation: approche 40s ease-out forwards; }
+  #scene { position: fixed; top: 0; left: 0; right: 0; bottom: 0; animation: approche 40s ease-out forwards; }
   @keyframes approche { from { transform: scale(1.06); } to { transform: scale(1.0); } }
-  #fond, #trace { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #fond, #trace { position: absolute; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; }
   #fond { background: url('fond.jpg') center / cover no-repeat; }
-  #vacille { position: fixed; inset: 0; pointer-events: none; background: rgba(0,0,0,.10); animation: vacille 4.2s infinite; }
+  #vacille { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; background: rgba(0,0,0,.10); animation: vacille 4.2s infinite; }
   @keyframes vacille { 0%,100% { opacity: .0 } 33% { opacity: .55 } 41% { opacity: .2 } 63% { opacity: .7 } 78% { opacity: .1 } }
-  #ombre { position: fixed; inset: 0; pointer-events: none;
+  #ombre { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none;
            background: linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,0) 24%),
                        linear-gradient(to bottom, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 22%),
                        radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 100%); }
-  #grain { position: fixed; inset: -50%; pointer-events: none; opacity: .07; animation: grain .6s steps(4) infinite;
+  #grain { position: fixed; top: -50%; left: -50%; right: -50%; bottom: -50%; pointer-events: none; opacity: .07; animation: grain .6s steps(4) infinite;
            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>"); }
   @keyframes grain { 0% { transform: translate(0,0) } 25% { transform: translate(-3%,2%) } 50% { transform: translate(2%,-3%) } 75% { transform: translate(-2%,-1%) } }
 
@@ -54,10 +54,10 @@
 
   /* le coin bas-droit est laissé LIBRE : GMod y affiche sa propre petite fenêtre de chargement (impossible à retirer) */
   #bas { position: fixed; left: 5vw; right: 27vw; bottom: 5vh; color: var(--encre); font-family: var(--texte); }
-  #lignes { display: flex; justify-content: space-between; align-items: flex-end; gap: 4vw; margin-bottom: 1.3vh; }
+  #lignes { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.3vh; }
   #etat { font-size: 2.1vh; letter-spacing: .06em; font-weight: 500; }
   #fichier { font-size: 1.5vh; color: var(--doux); margin-top: .4vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
-  #conseil { font-size: 2vh; font-weight: 400; color: var(--doux); text-align: right; max-width: 44vw; transition: opacity .8s; }
+  #conseil { margin-left: 4vw; font-size: 2vh; font-weight: 400; color: var(--doux); text-align: right; max-width: 44vw; transition: opacity .8s; }
   #barre { height: .3vh; background: rgba(255,255,255,.10); position: relative; }
   #barre i { display: block; height: 100%; width: 0; background: var(--barre); opacity: .85; transition: width .35s ease-out; }
   #pourcent { position: absolute; right: 0; top: .9vh; font-size: 1.5vh; color: var(--doux); font-variant-numeric: tabular-nums; }
