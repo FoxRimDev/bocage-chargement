@@ -179,6 +179,7 @@
   // ------------------------------------------------------------------ IMPACTS (son + lampe + poussière + secousse)
   let choc = 0, secousse = 0;
   function coup(force) {
+    if (force > 0.6 && window.BOCAGE_PARASITE) window.BOCAGE_PARASITE(force);
     choc = Math.max(choc, force);
     secousse = Math.max(secousse, force);
     const n = Math.round(40 + 90 * force);

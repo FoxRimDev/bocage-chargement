@@ -173,27 +173,47 @@
   let total = 0, restants = 0, enJeu = false;
   const etat = document.getElementById('etat'), fichier = document.getElementById('fichier');
   function maj() { if (total > 0) cible = Math.max(cible, Math.min(0.9, 0.9 * (1 - restants / total))); }
-  // ---------------------------------------------------------------- musique : Chopin joué par Musopen (domaine public, CC0)
+  // ---------------------------------------------------------------- radio : TSF de la cave (œuvres + enregistrements du domaine public)
+  // la radio JOUE DÉJÀ quand on arrive : on « tombe » dessus au milieu d'un morceau, après un grésillement d'accord
   const MORCEAUX = [
-    ['musiques/1_chopin_prelude4.mp3', 'Prélude op. 28 n° 4'],
-    ['musiques/2_chopin_prelude20.mp3', 'Prélude op. 28 n° 20'],
-    ['musiques/4_chopin_nocturne_op48n1.mp3', 'Nocturne op. 48 n° 1'],
-    ['musiques/5_chopin_prelude6.mp3', 'Prélude op. 28 n° 6'],
+    ['radio/grieg_aase.mp3', 'Grieg — La mort d\u2019Åse'],
+    ['radio/brahms3_allegretto.mp3', 'Brahms — Symphonie n° 3, poco allegretto'],
+    ['radio/borodin_steppes.mp3', 'Borodine — Dans les steppes de l\u2019Asie centrale'],
+    ['radio/casals_salut_damour_1915.mp3', 'Elgar — Salut d\u2019amour (Pablo Casals, 1915)'],
   ];
-  const VOLUME = 0.6;   // volume de la musique (0 à 1) : 1 = beaucoup trop fort, l'ancien réglage ~0.3 = trop bas
+  const VOLUME = 0.4;   // volume de la radio (0 à 1) : 1 et 0.6 jugés trop forts
   const musique = document.getElementById('musique'), morceau = document.getElementById('morceau');
-  let volMax = Q.get('vol') ? +Q.get('vol') : VOLUME, nm = Math.floor(Math.random() * MORCEAUX.length), fondu = null;
+  const accord = new Audio('radio/accord.mp3');
+  let volMax = Q.get('vol') ? +Q.get('vol') : VOLUME, nm = Math.floor(Math.random() * MORCEAUX.length), fondu = null, premier = true;
   window.BOCAGE_VOLUME_MUSIQUE = volMax;
+  function monter(duree) {          // fondu d'entrée (ms)
+    clearInterval(fondu);
+    fondu = setInterval(() => { musique.volume = Math.min(volMax, musique.volume + volMax / (duree / 50)); if (musique.volume >= volMax) clearInterval(fondu); }, 50);
+  }
   function jouer() {
     const [f, titre] = MORCEAUX[nm++ % MORCEAUX.length];
-    musique.src = f; musique.volume = 0; morceau.textContent = '♪ Chopin — ' + titre;
-    musique.play().catch(() => {});
-    clearInterval(fondu);   // fondu d'entrée sur 4 s
-    fondu = setInterval(() => { musique.volume = Math.min(volMax, musique.volume + volMax / 80); if (musique.volume >= volMax) clearInterval(fondu); }, 50);
+    musique.src = f; musique.volume = 0; morceau.textContent = '\u266A Radio \u2014 ' + titre;
+    if (premier) {
+      // première fois : grésillement, puis la station sort du bruit au milieu du morceau
+      premier = false;
+      accord.volume = Math.min(1, volMax * 0.8); accord.play().catch(() => {});
+      musique.addEventListener('loadedmetadata', () => {
+        if (isFinite(musique.duration)) musique.currentTime = musique.duration * (0.1 + Math.random() * 0.5);
+        musique.play().catch(() => {}); setTimeout(() => monter(2500), 700);
+      }, { once: true });
+      musique.load();
+    } else {
+      musique.play().catch(() => {}); monter(400);     // entre deux morceaux : enchaînement normal
+    }
   }
   musique.addEventListener('ended', jouer);
   if (!Q.get('fin')) jouer();
-  // le navigateur peut bloquer le son tant qu'on n'a pas cliqué (hors du jeu seulement)
+  // un obus proche fait sauter la réception : grésillement, le son décroche puis revient
+  window.BOCAGE_PARASITE = function (force) {
+    if (musique.paused) return;
+    const a = accord.cloneNode(); a.volume = Math.min(1, volMax * 0.6 * force); a.play().catch(() => {});
+    musique.volume = Math.max(0, volMax * (1 - 0.8 * force)); monter(1800);
+  };  // le navigateur peut bloquer le son tant qu'on n'a pas cliqué (hors du jeu seulement)
   document.addEventListener('click', () => { if (musique.paused) musique.play(); });
 
   // GameDetails(nom, url, carte, joueursMax, steamid, mode, volume, langue) : on se tait seulement si le son du jeu est coupé
