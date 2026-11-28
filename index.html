@@ -176,7 +176,7 @@
     ['musiques/5_chopin_prelude6.mp3', 'Prélude op. 28 n° 6'],
   ];
   const musique = document.getElementById('musique'), morceau = document.getElementById('morceau');
-  let volMax = Q.get('vol') ? +Q.get('vol') : 0.5, nm = Math.floor(Math.random() * MORCEAUX.length), fondu = null;
+  let volMax = Q.get('vol') ? +Q.get('vol') : 1, nm = Math.floor(Math.random() * MORCEAUX.length), fondu = null;
   function jouer() {
     const [f, titre] = MORCEAUX[nm++ % MORCEAUX.length];
     musique.src = f; musique.volume = 0; morceau.textContent = '♪ Chopin — ' + titre;
@@ -189,10 +189,10 @@
   // le navigateur peut bloquer le son tant qu'on n'a pas cliqué (hors du jeu seulement)
   document.addEventListener('click', () => { if (musique.paused) musique.play(); });
 
-  // GameDetails(nom, url, carte, joueursMax, steamid, mode, volume, langue) : on suit le volume du jeu
+  // GameDetails(nom, url, carte, joueursMax, steamid, mode, volume, langue) : on se tait seulement si le son du jeu est coupé
   window.GameDetails = function (nom, url, carte, max, sid, mode, volume) {
     enJeu = true;
-    if (volume !== undefined && !isNaN(+volume)) { volMax = Math.min(1, +volume) * 0.6; if (!fondu || musique.volume > volMax) musique.volume = Math.min(musique.volume, volMax); }
+    if (volume !== undefined && !isNaN(+volume)) { volMax = +volume > 0 ? 1 : 0;   // plein volume, sauf si le son du jeu est coupé if (!fondu || musique.volume > volMax) musique.volume = Math.min(musique.volume, volMax); }
   };
   window.SetFilesTotal = function (n) { enJeu = true; total = n; restants = n; maj(); };
   window.SetFilesNeeded = function (n) { enJeu = true; restants = n; maj(); };
