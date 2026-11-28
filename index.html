@@ -221,11 +221,14 @@
     enJeu = true;
     if (volume !== undefined && !isNaN(+volume)) { volMax = +volume > 0 ? VOLUME : 0; window.BOCAGE_VOLUME_MUSIQUE = volMax; if (!fondu || musique.volume > volMax) musique.volume = Math.min(musique.volume, volMax); }
   };
-  window.SetFilesTotal = function (n) { enJeu = true; total = n; restants = n; maj(); };
-  window.SetFilesNeeded = function (n) { enJeu = true; restants = n; maj(); };
-  window.DownloadingFile = function (f) { enJeu = true; fichier.textContent = String(f).split('/').pop(); };
+  // le premier vrai appel du jeu arrête la démonstration si elle avait démarré
+  let demoT = null, enDemo = false;
+  function vrai() { if (!enDemo && demoT) { clearInterval(demoT); demoT = null; fichier.textContent = ''; cible = 0; plafond = 0.2; affiche = 0; } }
+  window.SetFilesTotal = function (n) { vrai(); enJeu = true; total = n; restants = n; maj(); };
+  window.SetFilesNeeded = function (n) { vrai(); enJeu = true; restants = n; maj(); };
+  window.DownloadingFile = function (f) { vrai(); enJeu = true; fichier.textContent = String(f).split('/').pop(); };
   window.SetStatusChanged = function (s) {
-    enJeu = true; etat.textContent = traduire(s);
+    vrai(); enJeu = true; etat.textContent = traduire(s);
     if (/retriev|connect/i.test(s)) plafond = Math.max(plafond, 0.2);
     if (/workshop|mount|download/i.test(s)) { cible = Math.max(cible, 0.25); plafond = Math.max(plafond, 0.6); }
     if (/loading|precach/i.test(s)) { cible = Math.max(cible, 0.6); plafond = Math.max(plafond, 0.9); }
@@ -234,16 +237,21 @@
   };
 
   // ---------------------------------------------------------------- démonstration (hors du jeu)
+  // jamais dans GMod (le jeu peut appeler l'API après plusieurs secondes : la démo prenait la place du vrai chargement)
+  const dansGMod = /GMod|Valve|Awesomium|Garry/i.test(navigator.userAgent) || typeof window.gmod !== 'undefined';
   if (Q.get('fin')) { affiche = cible = 1; etat.textContent = traduire('Sending client info'); fichier.textContent = 'kartentasche.mdl'; }
-  else setTimeout(() => {
+  else if (!dansGMod && Q.get('demo') !== '0') setTimeout(() => {
     if (enJeu) return;
     const etats = ['Retrieving server info', 'Mounting addons', 'Downloading workshop content', 'Loading rp_coutances', 'Starting Lua', 'Sending client info'];
-    let k = 0; window.SetFilesTotal(240);
-    const t = setInterval(() => {
+    let k = 0;
+    enDemo = true; window.SetFilesTotal(240); enDemo = false;
+    demoT = setInterval(() => {
+      enDemo = true;
       restants = Math.max(0, restants - 6); window.SetFilesNeeded(restants);
       window.DownloadingFile('models/foxrimdev/bocage/m1938_' + restants + '.mdl');
       if (restants % 48 < 6) window.SetStatusChanged(etats[Math.min(k++, etats.length - 1)]);
-      if (restants === 0) { window.SetStatusChanged('Starting Lua'); setTimeout(() => window.SetStatusChanged('Sending client info'), 1500); clearInterval(t); }
+      if (restants === 0) { window.SetStatusChanged('Starting Lua'); clearInterval(demoT); demoT = null; setTimeout(() => { enDemo = true; window.SetStatusChanged('Sending client info'); enDemo = false; }, 1500); }
+      enDemo = false;
     }, 300);
   }, 1200);
 </script>
