@@ -192,7 +192,7 @@
   // GameDetails(nom, url, carte, joueursMax, steamid, mode, volume, langue) : on se tait seulement si le son du jeu est coupé
   window.GameDetails = function (nom, url, carte, max, sid, mode, volume) {
     enJeu = true;
-    if (volume !== undefined && !isNaN(+volume)) { volMax = +volume > 0 ? 1 : 0;   // plein volume, sauf si le son du jeu est coupé if (!fondu || musique.volume > volMax) musique.volume = Math.min(musique.volume, volMax); }
+    if (volume !== undefined && !isNaN(+volume)) { volMax = +volume > 0 ? 1 : 0; if (!fondu || musique.volume > volMax) musique.volume = Math.min(musique.volume, volMax); }
   };
   window.SetFilesTotal = function (n) { enJeu = true; total = n; restants = n; maj(); };
   window.SetFilesNeeded = function (n) { enJeu = true; restants = n; maj(); };
