@@ -3,13 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>BOCAGE</title>
-<!--
-  Écran de chargement BOCAGE (sv_loadingurl). Fond : table d'état-major rendue en 3D (chargement_scene.py).
-  Tracé de l'offensive au crayon gras : points aimantés sur les routes de la carte (route_carte.py) puis projetés
-  à l'écran (trace.js). Interface minimaliste, sans cadres. Style : index.html?style=1|2|3 (1 par défaut).
-  API de GMod : GameDetails, SetFilesTotal, SetFilesNeeded, DownloadingFile, SetStatusChanged.
-  Hors du jeu : démonstration automatique (?fin=1 : état final, pour les captures).
--->
+
 <script src="trace.js"></script>
 <script src="lampe.js"></script>
 <script src="sons2/impacts.js?v=5"></script>
@@ -23,14 +17,12 @@
   @font-face { font-family: 'Jost'; src: url('polices/Jost.ttf'); font-weight: 100 900; }
   @font-face { font-family: 'Spartan'; src: url('polices/LeagueSpartan.ttf'); font-weight: 100 900; }
 
-  /* --- 3 styles (géométriques façon Futura : LA police des affiches et des magazines des années 40) ----- */
-  /* 1 : AFFICHE — Jost demi-gras, capitales serrées, blanc chaud */
   body.s1 { --titre: 'Jost', sans-serif; --t-poids: 600; --t-taille: 11vh; --t-esp: .02em; --texte: 'Jost', sans-serif;
             --encre: #ece3cf; --doux: rgba(236,227,207,.6); --barre: #ece3cf; --s-esp: .14em; }
-  /* 2 : SPARTAN — très gras et compact, comme les gros titres de presse ; barre ocre de la lampe */
+
   body.s2 { --titre: 'Spartan', sans-serif; --t-poids: 800; --t-taille: 11.5vh; --t-esp: -.01em; --texte: 'Jost', sans-serif;
             --encre: #efe6d2; --doux: rgba(239,230,210,.6); --barre: #d39a45; --s-esp: .12em; }
-  /* 3 : FIN — Jost léger, grand et aéré en hauteur mais pas en largeur, plus élégant */
+
   body.s3 { --titre: 'Jost', sans-serif; --t-poids: 300; --t-taille: 13vh; --t-esp: .01em; --texte: 'Jost', sans-serif;
             --encre: #f0e8d6; --doux: rgba(240,232,214,.58); --barre: #f0e8d6; --s-esp: .16em; }
 
@@ -54,7 +46,6 @@
              letter-spacing: var(--t-esp); line-height: .9; text-shadow: 0 .3vh 1.6vh rgba(0,0,0,.75); }
   #logo p { margin: 1.4vh 0 0 .5vh; font: 400 1.9vh var(--texte); letter-spacing: var(--s-esp); color: var(--doux); text-transform: uppercase; }
 
-  /* le coin bas-droit est laissé LIBRE : GMod y affiche sa propre petite fenêtre de chargement (impossible à retirer) */
   #bas { position: fixed; left: 5vw; right: 13vw; bottom: 5vh; color: var(--encre); font-family: var(--texte); }
   #lignes { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.3vh; }
   #etat { font-size: 2.1vh; letter-spacing: .06em; font-weight: 500; }
@@ -65,7 +56,7 @@
   #pourcent { position: absolute; right: 0; top: .9vh; font-size: 1.5vh; color: var(--doux); font-variant-numeric: tabular-nums; }
   #credits { position: fixed; right: 5vw; top: 6vh; text-align: right; font: 1.35vh var(--texte); color: rgba(255,255,255,.3); line-height: 1.6; }
   #morceau { transition: opacity 1.5s; }
-  /* avec le relief WebGL, la flamme est gérée par effets.js : plus de voile qui clignote sur tout l'écran */
+
   body.relief #vacille { display: none; }
 </style>
 </head>
@@ -74,7 +65,7 @@
   <img id="fond" src="fond.jpg?v=2" alt="">
   <svg id="trace" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
     <defs>
-      <!-- crayon gras : bords rongés + texture cireuse (le papier accroche le crayon) -->
+
       <filter id="crayon" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
         <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="3" result="n"/>
         <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" result="d"/>
@@ -109,7 +100,6 @@
   const Q = new URLSearchParams(location.search);
   document.body.className = 's' + (['1', '2', '3'].includes(Q.get('style')) ? Q.get('style') : '2');
 
-  // ---------------------------------------------------------------- tracé « à la main » : tremblé + double passage
   let rnd = 7; const alea = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647 - 0.5;
   function chemin(pts, amp, dec) {
     let d = '';
@@ -123,7 +113,7 @@
   const P = window.TRACE || [];
   const t1 = document.getElementById('trait1'), t2 = document.getElementById('trait2'), fl = document.getElementById('fleche');
   t1.setAttribute('d', chemin(P, .35, 0)); t2.setAttribute('d', chemin(P, .55, 2));
-  // flèche : deux coups de crayon au bout du tracé
+
   if (P.length > 6) {
     const a = P[P.length - 1], b = P[P.length - 7];
     const ang = Math.atan2(a[1] - b[1], a[0] - b[0]), L = 9;
@@ -136,7 +126,7 @@
   let affiche = 0, cible = 0, plafond = 0.2;
   const rempli = document.getElementById('rempli'), pourcent = document.getElementById('pourcent');
   function animer() {
-    cible += Math.max(0, plafond - cible) * 0.0012;    // dérive lente vers l'étape suivante (jamais au-delà)
+    cible += Math.max(0, plafond - cible) * 0.0012;
     affiche += (cible - affiche) * 0.05;
     t1.style.strokeDashoffset = L1 * (1 - affiche);
     t2.style.strokeDashoffset = L2 * (1 - Math.max(0, affiche - .02) / .98);
@@ -147,7 +137,6 @@
   }
   requestAnimationFrame(animer);
 
-  // ---------------------------------------------------------------- conseils
   const CONSEILS = [
     "Appuie sur TAB pour sortir ton porte-cartes.",
     "Chaque haie est une forteresse. Avance de couvert en couvert.",
@@ -161,7 +150,6 @@
   function suivant() { conseil.style.opacity = 0; setTimeout(() => { conseil.textContent = CONSEILS[nc++ % CONSEILS.length]; conseil.style.opacity = 1; }, 800); }
   suivant(); setInterval(suivant, 9000);
 
-  // messages techniques de GMod (en anglais) -> français
   const TRAD = [
     [/retrieving server info/i, 'Récupération des infos du serveur'], [/mounting addons?/i, 'Montage des addons'],
     [/workshop|downloading/i, 'Téléchargement du contenu'], [/loading/i, 'Chargement de la carte'],
@@ -169,24 +157,23 @@
     [/connecting|connection/i, 'Connexion'], [/precach/i, 'Préchargement'], [/lua/i, 'Chargement des scripts'],
   ];
   function traduire(s) { s = String(s).replace(/\.+$/, ''); for (const [r, f] of TRAD) if (r.test(s)) return f; return s; }
-  // ---------------------------------------------------------------- API de chargement de GMod
+
   let total = 0, restants = 0, enJeu = false;
   const etat = document.getElementById('etat'), fichier = document.getElementById('fichier');
   function maj() { if (total > 0) cible = Math.max(cible, Math.min(0.9, 0.9 * (1 - restants / total))); }
-  // ---------------------------------------------------------------- radio : TSF de la cave (œuvres + enregistrements du domaine public)
-  // la radio JOUE DÉJÀ quand on arrive : on « tombe » dessus au milieu d'un morceau, après un grésillement d'accord
+
   const MORCEAUX = [
     ['radio2/grieg_aase.mp3', 'Grieg — La mort d\u2019Åse'],
     ['radio2/brahms3_allegretto.mp3', 'Brahms — Symphonie n° 3, poco allegretto'],
     ['radio2/borodin_steppes.mp3', 'Borodine — Dans les steppes de l\u2019Asie centrale'],
     ['radio2/casals_salut_damour_1915.mp3', 'Elgar — Salut d\u2019amour (Pablo Casals, 1915)'],
   ];
-  const VOLUME = 0.45;  // le gros de la baisse (-13 dB) est DANS les fichiers radio2/ et sons2/ : GMod semblait ignorer le volume de la page
+  const VOLUME = 0.45;
   const musique = document.getElementById('musique'), morceau = document.getElementById('morceau');
   const accord = new Audio('radio2/accord.mp3');
   let volMax = Q.get('vol') ? +Q.get('vol') : VOLUME, nm = Math.floor(Math.random() * MORCEAUX.length), fondu = null, premier = true;
   window.BOCAGE_VOLUME_MUSIQUE = volMax;
-  function monter(duree) {          // fondu d'entrée (ms)
+  function monter(duree) {
     clearInterval(fondu);
     fondu = setInterval(() => { musique.volume = Math.min(volMax, musique.volume + volMax / (duree / 50)); if (musique.volume >= volMax) clearInterval(fondu); }, 50);
   }
@@ -194,7 +181,7 @@
     const [f, titre] = MORCEAUX[nm++ % MORCEAUX.length];
     musique.src = f; musique.volume = 0; morceau.textContent = '\u266A Radio \u2014 ' + titre;
     if (premier) {
-      // première fois : grésillement, puis la station sort du bruit au milieu du morceau
+
       premier = false;
       accord.volume = Math.min(1, volMax * 0.8); accord.play().catch(() => {});
       musique.addEventListener('loadedmetadata', () => {
@@ -203,25 +190,24 @@
       }, { once: true });
       musique.load();
     } else {
-      musique.play().catch(() => {}); monter(400);     // entre deux morceaux : enchaînement normal
+      musique.play().catch(() => {}); monter(400);
     }
   }
   musique.addEventListener('ended', jouer);
   if (!Q.get('fin')) jouer();
-  // un obus proche fait sauter la réception : grésillement, le son décroche puis revient
+
   window.BOCAGE_PARASITE = function (force) {
     if (musique.paused) return;
     const a = accord.cloneNode(); a.volume = Math.min(1, volMax * 0.6 * force); a.play().catch(() => {});
     musique.volume = Math.max(0, volMax * (1 - 0.8 * force)); monter(1800);
-  };  // le navigateur peut bloquer le son tant qu'on n'a pas cliqué (hors du jeu seulement)
+  };
   document.addEventListener('click', () => { if (musique.paused) musique.play(); });
 
-  // GameDetails(nom, url, carte, joueursMax, steamid, mode, volume, langue) : on se tait seulement si le son du jeu est coupé
   window.GameDetails = function (nom, url, carte, max, sid, mode, volume) {
     enJeu = true;
     if (volume !== undefined && !isNaN(+volume)) { volMax = +volume > 0 ? VOLUME : 0; window.BOCAGE_VOLUME_MUSIQUE = volMax; if (!fondu || musique.volume > volMax) musique.volume = Math.min(musique.volume, volMax); }
   };
-  // le premier vrai appel du jeu arrête la démonstration si elle avait démarré
+
   let demoT = null, enDemo = false;
   function vrai() { if (!enDemo && demoT) { clearInterval(demoT); demoT = null; fichier.textContent = ''; cible = 0; plafond = 0.2; affiche = 0; } }
   window.SetFilesTotal = function (n) { vrai(); enJeu = true; total = n; restants = n; maj(); };
@@ -236,8 +222,6 @@
     if (/client info/i.test(s)) cible = plafond = 1;
   };
 
-  // ---------------------------------------------------------------- démonstration (hors du jeu)
-  // jamais dans GMod (le jeu peut appeler l'API après plusieurs secondes : la démo prenait la place du vrai chargement)
   const dansGMod = /GMod|Valve|Awesomium|Garry/i.test(navigator.userAgent) || typeof window.gmod !== 'undefined';
   if (Q.get('fin')) { affiche = cible = 1; etat.textContent = traduire('Sending client info'); fichier.textContent = 'kartentasche.mdl'; }
   else if (!dansGMod && Q.get('demo') !== '0') setTimeout(() => {
